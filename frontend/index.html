@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resume Parser &amp; Candidate Ranking</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%84%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F8;--surface:#FFFFFF;--ink:#12212B;--muted:#586875;--line:#DCE3EA;--accent:#0B7A75;--accent-ink:#FFFFFF;--soft:#DDF1EF;--warn:#A25E00;--bad:#B42318;
+--head:'Schibsted Grotesk','Segoe UI',system-ui,sans-serif;--body:'Source Sans 3','Segoe UI',system-ui,sans-serif;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D161C;--surface:#152129;--ink:#E7EEF3;--muted:#9AABB7;--line:#26353F;--accent:#3CC9C0;--accent-ink:#052321;--soft:#16353A;--warn:#F0B35A;--bad:#FF8A80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0D161C;--surface:#152129;--ink:#E7EEF3;--muted:#9AABB7;--line:#26353F;--accent:#3CC9C0;--accent-ink:#052321;--soft:#16353A;--warn:#F0B35A;--bad:#FF8A80;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+h1{font:700 26px/1.15 var(--head);margin:0 0 4px;letter-spacing:-.02em}
+h2{font:600 19px/1.25 var(--head);margin:0 0 10px}
+h3{font:600 15px/1.3 var(--head);margin:0 0 8px}
+.sub{color:var(--muted);font-size:14px}
+button,input,select{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 15px var(--body);color:var(--muted);cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.btn{font:600 14px var(--body);border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;padding:8px 14px;min-height:38px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.star[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.flex{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.msg{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:15px;margin-bottom:14px}
+.empty{color:var(--muted);padding:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label.f{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);font-size:14px;background:var(--surface)}
+.chip.ok{background:var(--soft);border-color:var(--accent)}
+.chip.miss{border-style:dashed;border-color:var(--warn);color:var(--warn)}
+.chip button{background:none;border:0;cursor:pointer;padding:0 2px;color:var(--muted);font-size:16px;line-height:1}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;background:var(--surface)}
+.drop.over,.drop:hover{border-color:var(--accent);background:var(--soft)}
+.drop input{display:none}
+.q{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.q:last-child{border-bottom:0}
+.tools{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:12px}
+.tools label{display:flex;gap:6px;align-items:center;font-size:15px}
+.cand{display:grid;grid-template-columns:44px minmax(150px,1.1fr) minmax(220px,2fr) 110px auto;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.rk{font:700 28px/1 var(--head);color:var(--muted)}
+.cand.top .rk{color:var(--accent)}
+.who b{font:600 16px var(--head)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted);font-size:14px}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.cell{font-size:12.5px;padding:2px 8px;border-radius:6px;border:1px dashed var(--warn);color:var(--warn)}
+.cell.on{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
+.sc b{font:700 24px/1 var(--head);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.detail{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;margin:4px 0 14px}
+.brk{display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.reason{border-left:3px solid var(--accent);padding-left:12px;margin:10px 0}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.wl{display:grid;grid-template-columns:1fr 44px;gap:10px;align-items:center;margin:6px 0}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.cand{grid-template-columns:36px 1fr 90px;grid-template-areas:"r w s" "t t t" "a a a"}.cand .rk{grid-area:r}.cand .who{grid-area:w}.cand .sc{grid-area:s}.cand .strip{grid-area:t}.cand .act{grid-area:a}h1{font-size:22px}}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+
+[hidden]{display:none!important}
+#login{max-width:380px;margin:36px auto}
+.who{gap:10px}
+.err{color:var(--bad)}
+.msg.bad{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft)}
+.pill.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Resume Parser &amp; Candidate Ranking</h1><div class="sub" id="sub"></div></div>
+    <div class="flex who" id="who"></div>
+  </header>
+  <div id="msg" aria-live="polite"></div>
+  <section class="card" id="login" hidden>
+    <h2>Log in</h2>
+    <label class="f" for="u">Username</label><input type="text" id="u" autocomplete="username" style="width:100%">
+    <label class="f" for="p">Password</label><input type="password" id="p" autocomplete="current-password" style="width:100%">
+    <div class="flex" style="margin-top:10px"><input type="checkbox" id="sp"><label for="sp" style="margin:0">Show password</label></div>
+    <div style="margin-top:14px"><button class="btn primary" data-act="login">Log in</button></div>
+  </section>
+  <div id="app" hidden><nav id="tabs" role="tablist"></nav><main id="main"></main></div>
+</div>
+<script>
+const API=location.protocol==='file:'?'http://127.0.0.1:8000':'';
+const EDU=['High school','Diploma','Bachelor','Master','PhD'];
+let tok=null,user=null,tab='jobs',jobs=[],job=null,jtab='ranking',rank=[],open=null,blind=true,onlyShort=false,busy=null,queue=[],usersList=[];
+try{tok=localStorage.getItem('rp_tok');user=JSON.parse(localStorage.getItem('rp_user')||'null')}catch(e){}
+if(!user)tok=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=i=>($(i)||{value:''}).value.trim();
+function msg(t,bad){$('msg').innerHTML=t?`<div class="msg${bad?' bad':''}">${esc(t)}</div>`:''}
+
+async function api(path,method='GET',body,form){
+  let r;
+  const h=tok?{Authorization:'Bearer '+tok}:{};
+  if(body)h['Content-Type']='application/json';
+  try{r=await fetch(API+path,{method,headers:h,body:form||(body?JSON.stringify(body):undefined)})}
+  catch(e){throw new Error('Cannot reach the server. Is it running?')}
+  if(r.status===204)return null;
+  const ct=r.headers.get('content-type')||'';
+  const j=ct.includes('json')?await r.json().catch(()=>null):null;
+  if(!r.ok){
+    if(r.status===401&&tok&&path!=='/login'){logout('Your session ended. Please log in again.');throw new Error('')}
+    let d=j&&j.detail;if(Array.isArray(d))d=d.map(x=>x.msg).join(', ');
+    throw new Error(d||'Request failed ('+r.status+')');
+  }
+  return j||r;
+}
+async function run(fn){try{await fn()}catch(e){if(e.message)msg(e.message,true)}}
+function logout(m){tok=null;user=null;job=null;try{localStorage.removeItem('rp_tok');localStorage.removeItem('rp_user')}catch(e){};render();msg(m||'',!!m)}
+
+// ---------- data loading ----------
+async function loadJobs(){jobs=await api('/jobs')}
+async function loadRank(){if(job)rank=await api('/jobs/'+job.id+'/ranking')}
+async function goJob(id){await run(async()=>{job=await api('/jobs/'+id);jtab='ranking';open=null;queue=[];await loadRank();tab='job';render()})}
+async function show(t){tab=t;msg('');job=t==='job'?job:null;
+  await run(async()=>{if(t==='jobs')await loadJobs();if(t==='users')usersList=await api('/users');render()})}
+
+// ---------- views ----------
+const chips=(a,cls='')=>a.map(s=>`<span class="chip ${cls}">${esc(s)}</span>`).join('');
+function vJobs(){
+  const rows=jobs.map(j=>`<li><div><b>${esc(j.title)}</b><div class="sub">${esc(j.required_skills.join(', ')||'No required skills')}, ${j.candidate_count} CV${j.candidate_count===1?'':'s'}</div></div>
+   <div class="flex"><button class="btn primary" data-act="openjob" data-id="${j.id}">Open</button><button class="btn danger" data-act="deljob" data-id="${j.id}">Delete</button></div></li>`).join('');
+  return `<div class="card"><h2>Jobs</h2><ul class="list">${rows||'<li class="sub">No jobs yet. Create the first one below.</li>'}</ul></div>
+  <div class="card"><h2>New job</h2>${reqForm({title:'',required_skills:[],min_years:0,min_education:'Bachelor',weights:{skills:50,exp:20,edu:15,fit:15}},true)}</div>`;
+}
+function reqForm(j,isNew){
+  const wl=[['skills','Required skills matched'],['exp','Years of experience'],['edu','Education level'],['fit','Overall fit (AI)']]
+   .map(([k,l])=>`<div class="flex between"><label for="w_${k}">${l}</label><b id="wv_${k}">${j.weights[k]}%</b></div><input type="range" min="0" max="100" step="5" value="${j.weights[k]}" id="w_${k}" data-w="${k}">`).join('');
+  return `<div class="grid2"><div>
+   <label class="f" for="jt">Job title</label><input type="text" id="jt" value="${esc(j.title)}" style="width:100%">
+   <label class="f" for="js">Required skills (separate with commas)</label><input type="text" id="js" value="${esc(j.required_skills.join(', '))}" style="width:100%">
+   <div class="flex"><div><label class="f" for="jy">Minimum years</label><input type="number" id="jy" min="0" step="0.5" value="${j.min_years}" style="width:100px"></div>
+   <div><label class="f" for="je">Minimum education</label><select id="je">${EDU.map(e=>`<option ${e===j.min_education?'selected':''}>${e}</option>`).join('')}</select></div></div></div>
+   <div><div class="sub">What matters most. Weights are scaled if they do not add up to 100.</div>${wl}</div></div>
+   <div style="margin-top:14px"><button class="btn primary" data-act="${isNew?'createjob':'savejob'}">${isNew?'Create job':'Save requirements'}</button></div>`;
+}
+function vJob(){
+  const t=[['ranking','Ranking'],['upload','Upload CVs'],['req','Requirements']];
+  const bar=`<div class="flex between" style="margin-bottom:12px"><div><button class="btn" data-act="back">All jobs</button> <b style="font:600 20px var(--head);margin-left:8px">${esc(job.title)}</b></div></div>
+   <nav>${t.map(([k,l])=>`<button role="tab" aria-selected="${jtab===k}" data-jt="${k}">${l}</button>`).join('')}</nav>`;
+  return bar+(jtab==='ranking'?vRank():jtab==='upload'?vUpload():`<div class="card"><h2>Requirements</h2>${reqForm(job,false)}
+   <div class="sub" style="margin-top:10px">Skills, experience and education scores update straight away. To refresh the AI’s fit judgment after big changes, use Re-run AI fit on the Ranking tab.</div></div>`);
+}
+function vUpload(){
+  const q=queue.map(x=>`<div class="flex between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(x.name)}</span><span class="sub ${x.bad?'err':''}">${esc(x.st)}</span></div>`).join('');
+  return `<div class="card"><h2>Upload CVs</h2>
+   <label class="drop" id="drop" for="file"><b>Drop CVs here or click to choose</b><div class="sub">PDF or Word (.docx), up to 20 files, 5 MB each. Scanned CVs are not supported yet.</div>
+   <input type="file" id="file" multiple accept=".pdf,.docx"></label>${q?`<div style="margin-top:12px">${q}</div>`:''}</div>`;
+}
+function vRank(){
+  const R=rank.filter(r=>!onlyShort||r.shortlisted);
+  const tools=`<div class="tools"><label><input type="checkbox" data-t="blind" ${blind?'checked':''}> Hide names for fair review</label>
+   <label><input type="checkbox" data-t="short" ${onlyShort?'checked':''}> Shortlist only</label>
+   <span class="flex" style="margin-left:auto"><button class="btn" data-act="refit" ${busy?'disabled':''}>Re-run AI fit</button><button class="btn primary" data-act="pdf">Export PDF</button></span></div>`;
+  if(!rank.length)return `<div class="card"><h2>Ranking</h2><div class="empty">No CVs yet. Open the Upload CVs tab to add some.</div></div>`;
+  const rows=R.map((r,i)=>{
+    const lab=blind?'Candidate '+r.id:(r.name||r.filename);
+    const strip=job.required_skills.map(k=>`<span class="cell ${r.matched.includes(k)?'on':''}">${esc(k)}</span>`).join('');
+    const sc=r.score===null?`<span class="pill ${r.status==='failed'?'warn':''}">${r.status==='failed'?'Failed':'Waiting'}</span>`:`<b>${Math.round(r.score)}</b><span class="sub"> / 100</span><div class="bar"><i style="width:${r.score}%"></i></div>`;
+    return `<article class="cand ${r.rank===1?'top':''}"><div class="rk">${r.rank??'-'}</div>
+    <div class="who"><b>${esc(lab)}</b><div class="meta"><span>${esc(r.education||'Education not found')}</span><span>${r.years} yr experience</span></div></div>
+    <div class="strip">${strip}</div><div class="sc">${sc}</div>
+    <div class="act flex"><button class="btn star" data-act="star" data-id="${r.id}" aria-pressed="${r.shortlisted}">${r.shortlisted?'Shortlisted':'Shortlist'}</button>
+    <button class="btn" data-act="open" data-id="${r.id}">${open===r.id?'Close':'Details'}</button></div></article>${open===r.id?detail(r):''}`}).join('');
+  return `<div class="card"><h2>Ranking</h2>${tools}${rows||'<div class="empty">Nobody is shortlisted yet.</div>'}</div>`;
+}
+function detail(r){
+  const w=job.weights,b=r.breakdown;
+  const br=b?[['Required skills',w.skills,b.skills],['Experience',w.exp,b.exp],['Education',w.edu,b.edu],['Overall fit (AI)',w.fit,b.fit]]
+   .map(([l,wt,v])=>`<div class="brk"><span>${l} <span class="sub">${wt}%</span></span><div class="bar"><i style="width:${v||0}%"></i></div><b>${v===null?'-':v}</b></div>`).join(''):'';
+  const sk=r.skills.map((k,i)=>`<span class="chip ${r.matched.map(m=>m.toLowerCase()).includes(k.toLowerCase())?'ok':''}">${esc(k)}<button data-act="rmskill" data-id="${r.id}" data-i="${i}" aria-label="Remove ${esc(k)}">×</button></span>`).join('');
+  return `<div class="detail"><div class="grid2"><div>${r.status==='done'?`<h3>Score breakdown</h3>${br}<div class="reason"><h3>Why this score (AI)</h3>${esc(r.reason||'No explanation')}</div>
+   ${r.missing.length?`<div class="sub">Missing: ${r.missing.map(esc).join(', ')}</div>`:'<div class="sub">All required skills found.</div>'}`
+   :`<h3>${r.status==='failed'?'The AI could not read this CV':'Waiting for the AI'}</h3><div class="${r.status==='failed'?'err':'sub'}">${esc(r.error||'Not analysed yet.')}</div>
+   <div style="margin-top:10px"><button class="btn primary" data-act="analyze" data-id="${r.id}" ${busy?'disabled':''}>Analyse now</button></div>`}
+   <div class="sub" style="margin-top:12px">File: ${blind?'hidden':esc(r.filename)}</div></div>
+  <div><h3>Extracted from the CV</h3><div class="sub">${blind?'Name and email hidden in fair review':esc(r.name||'No name found')+', '+esc(r.email||'no email')}</div>
+   <label class="f">Skills</label><div class="chips">${sk||'<span class="sub">None found</span>'}</div>
+   <div class="flex" style="margin-top:8px"><input type="text" id="ns${r.id}" placeholder="Add a skill" aria-label="Add a skill"><button class="btn" data-act="addskill" data-id="${r.id}">Add</button></div>
+   <div class="flex"><div><label class="f" for="y${r.id}">Years of experience</label><input type="number" id="y${r.id}" min="0" step="0.5" value="${r.years}" data-f="years" data-id="${r.id}" style="width:100px"></div>
+   <div><label class="f" for="e${r.id}">Education</label><select id="e${r.id}" data-f="education" data-id="${r.id}">${['',...EDU].map(e=>`<option value="${e}" ${e===r.education?'selected':''}>${e||'Not found'}</option>`).join('')}</select></div></div>
+   ${r.certs.length?`<label class="f">Qualifications</label><div class="chips">${chips(r.certs)}</div>`:''}
+   <div class="sub" style="margin-top:10px">Fix anything the AI got wrong. Scores update straight away.</div>
+   <div style="margin-top:10px"><button class="btn danger" data-act="delcand" data-id="${r.id}">Delete this CV</button></div></div></div></div>`;
+}
+function vUsers(){
+  const rows=usersList.map(u=>`<li><span><b>${esc(u.name)}</b> <span class="sub">@${esc(u.username)}, ${esc(u.role)}</span></span>${u.role==='recruiter'?`<button class="btn danger" data-act="deluser" data-id="${u.id}">Remove</button>`:''}</li>`).join('');
+  return `<div class="card"><h2>Team</h2><ul class="list">${rows}</ul></div>
+  <div class="card"><h2>Add a recruiter</h2><div class="flex"><input type="text" id="un" placeholder="Name" aria-label="Name"><input type="text" id="uu" placeholder="Username" aria-label="Username"><input type="password" id="up" placeholder="Password (6+)" aria-label="Password"><button class="btn primary" data-act="adduser">Add</button></div></div>`;
+}
+function vAccount(){
+  const pw=(id,l,ac)=>`<label class="f" for="${id}">${l}</label><input type="password" id="${id}" autocomplete="${ac}" style="width:100%">`;
+  return `<div class="card" style="max-width:460px"><h2>Account</h2><div class="sub">Signed in as <b>${esc(user.username)}</b> (${esc(user.role)})</div>
+  ${pw('ac','Current password (required)','current-password')}<label class="f" for="an">New username (optional)</label><input type="text" id="an" style="width:100%">
+  ${pw('ap','New password (optional, 6+ characters)','new-password')}${pw('ap2','Repeat new password','new-password')}
+  <div style="margin-top:14px"><button class="btn primary" data-act="saveacct">Save changes</button></div></div>`;
+}
+function render(){
+  $('login').hidden=!!tok;$('app').hidden=!tok;
+  $('sub').textContent=tok?'Upload CVs, let the AI read them, and rank candidates against the job.':'';
+  $('who').innerHTML=tok?`${esc(user.name)} <span class="pill">${esc(user.role)}</span> <button class="btn" data-act="logout">Log out</button>`:'';
+  if(!tok)return;
+  const T=[['jobs','Jobs']];if(user.role==='admin')T.push(['users','Team']);T.push(['account','Account']);
+  const cur=tab==='job'?'jobs':tab;
+  $('tabs').innerHTML=T.map(([k,l])=>`<button role="tab" aria-selected="${cur===k}" data-tab="${k}">${l}</button>`).join('');
+  $('main').innerHTML=tab==='job'&&job?vJob():tab==='users'?vUsers():tab==='account'?vAccount():vJobs();
+}
+function readReq(){
+  const w={};['skills','exp','edu','fit'].forEach(k=>w[k]=Number($('w_'+k).value));
+  return {title:val('jt'),required_skills:val('js').split(',').map(s=>s.trim()).filter(Boolean),min_years:Number($('jy').value)||0,min_education:$('je').value,weights:w};
+}
+
+// ---------- actions ----------
+async function analyzeAll(ids,mode,label){
+  busy=label;
+  for(let n=0;n<ids.length;n++){
+    const it=queue.find(q=>q.id===ids[n]);if(it)it.st='Reading with AI ('+(n+1)+' of '+ids.length+')';
+    render();
+    try{const c=await api('/candidates/'+ids[n]+'/analyze?mode='+mode,'POST');if(it){it.st=c.status==='done'?'Done':c.error;it.bad=c.status!=='done'}}
+    catch(e){if(it){it.st=e.message;it.bad=true}if(!tok)return}
+    await loadRank().catch(()=>{});
+  }
+  busy=null;render();
+}
+async function uploadFiles(files){
+  files=[...files];if(!files.length)return;
+  await run(async()=>{
+    const fd=new FormData();files.forEach(f=>fd.append('files',f));
+    queue=files.map(f=>({name:f.name,st:'Uploading',id:null}));render();
+    const res=await api('/jobs/'+job.id+'/cvs','POST',null,fd);
+    const ids=[];
+    res.forEach((r,i)=>{const q=queue.find(x=>x.name===r.filename&&!x.id&&x.st==='Uploading');if(!q)return;
+      if(r.ok){q.id=r.candidate_id;q.st='Waiting for the AI';ids.push(r.candidate_id)}else{q.st=r.error;q.bad=true}});
+    await loadRank();render();
+    if(ids.length)await analyzeAll(ids,'full','analyse');
+    jtab='ranking';render();msg('Finished. Review the results below and fix anything the AI got wrong.');
+  });
+}
+async function saveCand(id,patch){
+  const r=rank.find(x=>x.id===id);
+  const body={name:r.name,email:r.email,education:r.education,field:r.field,years:r.years,skills:r.skills,certs:r.certs,...patch};
+  await api('/candidates/'+id,'PUT',body);await loadRank();render();
+}
+document.addEventListener('click',e=>{
+  const jt=e.target.closest('[data-jt]');if(jt){jtab=jt.dataset.jt;msg('');return render()}
+  const t=e.target.closest('[data-tab]');if(t)return show(t.dataset.tab);
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=Number(b.dataset.id),i=Number(b.dataset.i);
+  if(a==='login')return doLogin();
+  if(a==='logout')return logout('');
+  if(a==='back')return show('jobs');
+  if(a==='open'){open=open===id?null:id;return render()}
+  if(a==='openjob')return goJob(id);
+  if(['deljob','delcand','deluser'].includes(a)&&!confirm('Delete this? This cannot be undone.'))return;
+  msg('');
+  run(async()=>{
+    if(a==='createjob'){const r=readReq();if(!r.title)throw new Error('Enter a job title.');const j=await api('/jobs','POST',r);await goJob(j.id)}
+    else if(a==='savejob'){job=await api('/jobs/'+job.id,'PUT',readReq());await loadRank();msg('Requirements saved.');render()}
+    else if(a==='deljob'){await api('/jobs/'+id,'DELETE');await show('jobs')}
+    else if(a==='star'){await api('/candidates/'+id+'/shortlist','POST',{shortlisted:!rank.find(r=>r.id===id).shortlisted});await loadRank();render()}
+    else if(a==='delcand'){await api('/candidates/'+id,'DELETE');open=null;await loadRank();render()}
+    else if(a==='rmskill'){const r=rank.find(x=>x.id===id);await saveCand(id,{skills:r.skills.filter((_,n)=>n!==i)})}
+    else if(a==='addskill'){const v=val('ns'+id);if(!v)throw new Error('Type a skill first.');const r=rank.find(x=>x.id===id);await saveCand(id,{skills:[...r.skills,v]})}
+    else if(a==='analyze'){queue=[{id,name:'CV '+id,st:''}];await analyzeAll([id],'full','analyse')}
+    else if(a==='refit'){const ids=rank.filter(r=>r.status==='done').map(r=>r.id);if(!ids.length)throw new Error('Nothing to re-run yet.');queue=ids.map(x=>({id:x,name:'CV '+x,st:''}));await analyzeAll(ids,'fit','refit');msg('AI fit updated.')}
+    else if(a==='pdf'){const r=await fetch(API+'/jobs/'+job.id+'/export/pdf?hide_names='+blind,{headers:{Authorization:'Bearer '+tok}});
+      if(!r.ok)throw new Error('Could not create the PDF ('+r.status+')');
+      const u=URL.createObjectURL(await r.blob()),l=document.createElement('a');l.href=u;l.download='candidate-ranking.pdf';document.body.appendChild(l);l.click();l.remove();URL.revokeObjectURL(u)}
+    else if(a==='adduser'){if(!val('un')||!val('uu')||val('up').length<6)throw new Error('Enter a name, a username and a password of 6+ characters.');
+      await api('/users','POST',{name:val('un'),username:val('uu'),password:$('up').value});usersList=await api('/users');msg('Recruiter added.');render()}
+    else if(a==='deluser'){await api('/users/'+id,'DELETE');usersList=await api('/users');render()}
+    else if(a==='saveacct'){const body={current_password:$('ac').value},nn=val('an'),np=$('ap').value;
+      if(!body.current_password)throw new Error('Enter your current password.');if(np&&np!==$('ap2').value)throw new Error('The new passwords do not match.');
+      if(nn)body.new_username=nn;if(np)body.new_password=np;const r=await api('/account','POST',body);
+      user.username=r.username;try{localStorage.setItem('rp_user',JSON.stringify(user))}catch(e){};msg('Account updated.');render()}
+  });
+});
+document.addEventListener('change',e=>{
+  const d=e.target.dataset||{};
+  if(d.t==='blind'){blind=e.target.checked;return render()}
+  if(d.t==='short'){onlyShort=e.target.checked;return render()}
+  if(d.f)return run(()=>saveCand(Number(d.id),{[d.f]:d.f==='years'?Math.max(0,Number(e.target.value)||0):e.target.value}));
+  if(e.target.id==='file'){uploadFiles(e.target.files);e.target.value=''}
+});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.w;if(k)$('wv_'+k).textContent=e.target.value+'%'});
+document.addEventListener('dragover',e=>{const d=e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest('#drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest('#drop');if(d){e.preventDefault();d.classList.remove('over');uploadFiles(e.dataTransfer.files)}});
+$('sp').addEventListener('change',e=>{$('p').type=e.target.checked?'text':'password'});
+$('p').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+async function doLogin(){await run(async()=>{
+  const r=await api('/login','POST',{username:val('u'),password:$('p').value});
+  tok=r.token;user={name:r.name,role:r.role,username:r.username};
+  try{localStorage.setItem('rp_tok',tok);localStorage.setItem('rp_user',JSON.stringify(user))}catch(e){}
+  $('p').value='';msg('');tab='jobs';await loadJobs();render()})}
+render();if(tok)show('jobs');
+</script>
+</body>
+</html>

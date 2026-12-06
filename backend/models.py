@@ -35,6 +35,8 @@ class Candidate(Base):
     years = Column(Float, default=0)
     skills = Column(JSON, default=list)
     certs = Column(JSON, default=list)
-    fit = Column(Float, nullable=True)      # the AI's score, filled in later
-    reason = Column(Text, default="")       # the AI's explanation, filled in later
+    fit = Column(Float, nullable=True)       # the AI's overall fit score, 0 to 100
+    reason = Column(Text, default="")        # the AI's explanation
     shortlisted = Column(Boolean, default=False)
+    status = Column(String, default="pending")   # pending, done or failed
+    error = Column(Text, default="")

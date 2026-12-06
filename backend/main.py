@@ -1,13 +1,19 @@
+import config  # noqa: F401  (loads the .env file before anything else)
 import os
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from database import engine, Base, get_db, SessionLocal
 from models import User
+from jobs import router as jobs_router
+from llm import LLMError, check as llm_check
 from auth import (hash_password, verify_password, create_token,
                   get_current_user, require_admin)
 
@@ -32,11 +38,14 @@ def ensure_admin():
 
 ensure_admin()
 
-app = FastAPI(title="Resume Parser and Candidate Ranking")
+HIDE_DOCS = bool(os.environ.get("HIDE_DOCS"))
+app = FastAPI(title="Resume Parser and Candidate Ranking",
+              docs_url=None if HIDE_DOCS else "/docs", redoc_url=None,
+              openapi_url=None if HIDE_DOCS else "/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(jobs_router)
 
 
-# ---------- what each request must look like ----------
 class LoginIn(BaseModel):
     username: str
     password: str
@@ -54,7 +63,11 @@ class UserIn(BaseModel):
     password: str = Field(min_length=6)
 
 
-# ---------- doors ----------
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/app/")
+
+
 @app.get("/health")
 def health():
     return {"status": "running"}
@@ -111,3 +124,27 @@ def add_recruiter(body: UserIn, db: Session = Depends(get_db),
     db.add(u)
     db.commit()
     return {"id": u.id, "name": u.name, "username": u.username, "role": u.role}
+
+
+@app.delete("/users/{uid}")
+def delete_user(uid: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    u = db.get(User, uid)
+    if not u or u.role != "recruiter":
+        raise HTTPException(status_code=404, detail="Recruiter not found")
+    db.delete(u)
+    db.commit()
+    return {"deleted": uid}
+
+
+@app.get("/llm/check")
+def llm_status(admin: User = Depends(require_admin)):
+    try:
+        return llm_check()
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+# the web page (keep this at the very bottom)
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND.mkdir(exist_ok=True)
+app.mount("/app", StaticFiles(directory=FRONTEND, html=True), name="app")
